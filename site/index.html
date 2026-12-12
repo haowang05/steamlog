@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Steam 游玩记录</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="dashboard.js"></script>
+</head>
+<body>
+  <header class="top"><div class="shell top-inner">
+    <a href="./">Steam 游玩记录</a>
+    <span id="updated">北京时间</span>
+  </div></header>
+  <main class="shell">
+    <section class="cover">
+      <h1>游玩手记</h1>
+      <p id="year-highlight" aria-live="polite"></p>
+    </section>
+    <div class="metrics">
+      <section><h2>Steam 累计时长</h2><strong id="lifetime">—</strong></section>
+      <section><h2>有游玩记录的天数</h2><strong id="active">—</strong></section>
+      <section><h2>最近 7 天已记录时长</h2><strong id="recent">—</strong></section>
+    </div>
+    <section class="panel rhythm" id="play-rhythm" hidden>
+      <div>
+        <h2>游玩时段</h2>
+        <strong id="peak-slot"></strong>
+        <p id="peak-caption"></p>
+      </div>
+      <div>
+        <div id="hour-chart" class="hour-chart" aria-label="按小时统计游玩时长"></div>
+        <p id="hour-detail" aria-live="polite">选择柱形查看该时段的累计时长。</p>
+      </div>
+    </section>
+    <section class="panel annual">
+      <div class="panel-top">
+        <h2>年度回顾</h2>
+        <label for="year">年份 <select id="year"></select></label>
+      </div>
+      <label for="game-filter">游戏 <select id="game-filter"><option value="">全部游戏</option></select></label>
+      <section id="game-shelf" class="game-shelf" hidden>
+        <h3>年度游戏封面墙</h3>
+        <ol id="game-wall" class="game-wall"></ol>
+      </section>
+      <div class="recap">
+        <div>
+          <h3 id="trend-title" tabindex="-1">月度游玩时长</h3>
+          <div id="monthly" class="monthly"></div>
+          <p id="month-detail" class="muted" aria-live="polite"></p>
+        </div>
+      </div>
+      <h3 class="calendar-title">游玩日历</h3>
+      <div class="heat-scroll" tabindex="0" aria-label="活动日历">
+        <div id="months" class="months" aria-hidden="true"></div>
+        <div id="heatmap" class="heatmap"></div>
+      </div>
+      <div class="legend"><span class="swatch unknown"></span>缺记录 <span class="swatch level-0"></span>0 分钟 <span class="scale"><i class="swatch level-1"></i><i class="swatch level-2"></i><i class="swatch level-3"></i><i class="swatch level-4"></i></span>时长由少到多</div>
+      <p id="day-detail" aria-live="polite">选择日期查看时长和来源。</p>
+      <ul id="day-games" class="day-games"></ul>
+      <section id="game-records" class="game-records" hidden>
+        <h3>逐日游玩记录</h3>
+        <ul id="record-list"></ul>
+      </section>
+    </section>
+    <div class="columns">
+      <section class="panel">
+        <h2>最近八周</h2>
+        <p class="muted">按周汇总每天可用的记录，当前周持续更新。</p>
+        <div id="weeks" class="weeks"></div>
+      </section>
+      <section class="panel" id="lifetime-panel" hidden>
+        <h2>累计时长排行</h2>
+        <p class="muted">来自最近一次 Steam 同步，显示前十款。</p>
+        <ol id="ranking" class="ranking"></ol>
+      </section>
+    </div>
+    <section class="panel" id="gap-panel" hidden>
+      <h2>跨日区间增量</h2>
+      <p class="muted">这些快照无法按日归属，单独显示区间内已观测到的时长增量。</p>
+      <ul id="intervals"></ul>
+    </section>
+    <p id="status" role="status">正在加载游玩记录…</p>
+  </main>
+</body>
+</html>
