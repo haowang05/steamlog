@@ -45,7 +45,6 @@ h2 { font-size: 1.12rem; margin: 0; }
 .metrics, .columns { display: grid; gap: 16px; }
 .metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.columns:has(#lifetime-panel[hidden]) { grid-template-columns: 1fr; }
 .panel, .metrics section { padding: 22px; border-radius: 12px; border: 1px solid var(--border); background: var(--panel); }
 .panel { margin-top: 16px; min-width: 0; }
 .metrics h2 { color: var(--muted); font-size: .9rem; font-weight: 500; }
@@ -90,10 +89,6 @@ select { font: inherit; padding: 4px 8px; border: 1px solid var(--border); borde
 #day-detail { margin-bottom: 0; }
 .day-games { margin-block: 6px 0; padding-left: 20px; color: var(--muted); }
 .day-games:empty { display: none; }
-.weeks { display: grid; gap: 10px; }
-.week { display: grid; grid-template-columns: 6ch minmax(16px, 1fr) minmax(5ch, auto); align-items: center; gap: 10px; }
-.bar { height: 9px; border-radius: 4px; background: #adc6b7; overflow: hidden; }
-.bar span { display: block; height: 100%; background: var(--accent); }
 .ranking { padding-left: 26px; }
 .ranking li { padding-block: 5px; }
 .rank-item { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
@@ -149,4 +144,21 @@ select { font: inherit; padding: 4px 8px; border: 1px solid var(--border); borde
 .weekday-heat { display: grid; grid-template-columns: 2.6em repeat(24, minmax(13px, 1fr)); gap: 3px; overflow-x: auto; align-items: center; font-size: .75rem; padding: 4px; }
 .weekday-heat button { height: 17px; padding: 0; border: 0; border-radius: 2px; cursor: pointer; }
 #weekday-detail { font-size: .84rem; }
+.recap.split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr); gap: 24px; align-items: start; }
+.recap .game-records { border-left: 1px solid var(--border); padding-left: 20px; }
+.recap .game-records h3 { margin-top: 0; }
+.recap .game-records ul { margin-bottom: 16px; }
+.journal-game { display: grid; gap: 4px; width: 100%; border: 0; background: transparent; padding: 2px; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.journal-game:hover strong { text-decoration: underline; }
+.journal.weekly-journal { display: grid; grid-template-columns: repeat(7, minmax(96px, 1fr)); max-height: none; border: 1px solid var(--border); border-radius: 5px; }
+.weekly-journal .journal-entry { min-width: 0; padding: 8px; border-top: 0; border-right: 1px solid var(--border); }
+.weekly-journal .journal-entry:last-child { border-right: 0; }
+.weekly-journal .journal-heading { flex-direction: column; gap: 2px; min-height: 44px; }
+.weekly-journal .journal-heading span { font-size: .72rem; }
+.weekly-journal ul { grid-template-columns: minmax(0, 1fr); }
+.weekly-journal .game-art { width: 100%; max-width: 104px; }
+@media (max-width: 760px) {
+  .recap.split { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .recap .game-records { border-left: 0; border-top: 1px solid var(--border); padding: 14px 0 0; }
+}
 @media (max-width: 620px) { .insights { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
