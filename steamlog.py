@@ -215,6 +215,48 @@ def hourly_activity(sessions):
     return years, weekdays
 
 
+def import_spire(args):
+    runs = {}
+    for path in sorted(args.profile.rglob("*.run")):
+        try:
+            run = json.loads(path.read_text(encoding="utf-8-sig"))
+            players = run["players"]
+            stamp = datetime.fromtimestamp(run["start_time"], CHINA)
+            ascension = run["ascension"]
+            if not players or type(ascension) is not int or not isinstance(run["win"], bool):
+                continue
+            player = players[0] if len(players) == 1 else next(
+                (player for player in players if str(player.get("id")) == args.profile.name), {}
+            )
+            outcome = "abandoned" if run.get("was_abandoned") else "won" if run["win"] else "lost"
+            runs[(run["start_time"], run.get("seed"))] = {
+                "at": stamp.isoformat(), "mode": "coop" if len(players) > 1 else "solo",
+                "character": player.get("character", "UNKNOWN").removeprefix("CHARACTER."),
+                "ascension": ascension, "outcome": outcome,
+            }
+        except (ValueError, TypeError, KeyError, OSError, OverflowError, AttributeError):
+            continue
+    if not runs:
+        raise ValueError("未找到可读取的尖塔对局，保留现有汇总。")
+    records = sorted(runs.values(), key=lambda run: run["at"], reverse=True)
+    summary = {}
+    for run in records:
+        modes = summary.setdefault(run["at"][:4], {})
+        mode = modes.setdefault(run["mode"], {"won": 0, "lost": 0, "abandoned": 0,
+                                             "characters": {}, "ascensions": {}})
+        mode[run["outcome"]] += 1
+        for field, group in (("character", "characters"), ("ascension", "ascensions")):
+            key = str(run[field])
+            mode[group][key] = mode[group].get(key, 0) + 1
+    write_json(args.data / "spire-summary.json", summary)
+    write_json(args.data / "spire-runs.json", [
+        {"date": run["at"][:10], **{key: value for key, value in run.items() if key != "at"}}
+        for run in records
+    ])
+    write_json(args.data / "spire-runs.local.json", records)
+    print(f"已导出 {len(records)} 局，公开记录只保留日期，不含玩家 ID。")
+
+
 def build(args):
     snapshots = [read_json(path, {}) for path in sorted((args.data / "snapshots").glob("*.json"))]
     daily = {}
@@ -260,6 +302,12 @@ def build(args):
     }
     if sessions:
         result["hours"], result["weekdayHours"] = hourly_activity(sessions)
+    result["spire"] = read_json(args.data / "spire-summary.json", {})
+    local_runs = args.data / "spire-runs.local.json"
+    if local_runs.is_file():
+        result["spireRuns"] = read_json(local_runs, [])
+    else:
+        result["spireRuns"] = read_json(args.data / "spire-runs.json", [])
     shutil.copytree(ROOT / "site", args.output, dirs_exist_ok=True)
     write_json(args.output / "dashboard.json", result)
     print(f"已生成 {args.output}，包含 {len(days)} 天的记录。")
@@ -276,12 +324,15 @@ def main():
     metadata.add_argument("libraries", type=Path, nargs="+", help="Steam 客户端和游戏库目录")
     commands.add_parser("collect")
     commands.add_parser("export-daily")
+    spire = commands.add_parser("import-spire")
+    spire.add_argument("profile", type=Path, help="SlayTheSpire2/steam 下的账号目录")
     builder = commands.add_parser("build")
     builder.add_argument("--output", type=Path, default=ROOT / "dist")
     args = parser.parse_args()
     try:
         commands_by_name = {"import-logs": import_logs, "import-names": import_names,
-                            "collect": collect, "export-daily": export_daily, "build": build}
+                            "collect": collect, "export-daily": export_daily,
+                            "import-spire": import_spire, "build": build}
         commands_by_name[args.command](args)
     except (ValueError, OSError, KeyError) as error:
         parser.exit(1, f"{error}\n")
