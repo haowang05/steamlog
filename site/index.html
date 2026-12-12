@@ -35,11 +35,11 @@
         <strong id="period-range" aria-live="polite"></strong>
         <label>查看日期 <input id="period-date" type="date"></label>
       </div>
+      <h3>游玩打卡 <span id="journal-count" class="muted"></span></h3>
+      <div id="period-journal" class="journal"></div>
       <div id="period-chart" class="period-chart" aria-label="所选周期的游玩时长"></div>
       <p id="period-detail" class="muted" aria-live="polite"></p>
       <div class="insights" id="period-insights"></div>
-      <h3>游玩打卡 <span id="journal-count" class="muted"></span></h3>
-      <div id="period-journal" class="journal"></div>
     </section>
     <section class="panel rhythm" id="play-rhythm" hidden>
       <div>
@@ -50,6 +50,11 @@
       <div>
         <div id="hour-chart" class="hour-chart" aria-label="按小时统计游玩时长"></div>
         <p id="hour-detail" aria-live="polite">选择柱形查看该时段的累计时长。</p>
+      </div>
+      <div class="weekday-panel" id="weekday-panel" hidden>
+        <h3>星期 × 小时</h3>
+        <div id="weekday-heat" class="weekday-heat" aria-label="各星期各小时游玩时长"></div>
+        <p id="weekday-detail" aria-live="polite">选择色块查看累计时长。</p>
       </div>
     </section>
     <section class="panel annual">
