@@ -35,6 +35,20 @@ function summarize(entry, gameId = "") {
   return { seconds, games: played, label: sources.join("、") || "Steam 快照" };
 }
 
+function gameArtwork(id, name) {
+  const artwork = element("span", undefined, "game-art");
+  artwork.append(element("span", name));
+  if (/^\d+$/.test(id)) {
+    const img = element("img");
+    img.alt = "";
+    img.loading = "lazy";
+    img.addEventListener("error", () => img.remove(), { once: true });
+    img.src = "https://cdn.akamai.steamstatic.com/steam/apps/" + id + "/library_600x900.jpg";
+    artwork.append(img);
+  }
+  return artwork;
+}
+
 function renderRhythm(year, data, gameId) {
   const games = data.hours?.[year] ?? {};
   const rows = gameId ? [games[gameId] ?? []] : Object.values(games);
@@ -65,6 +79,31 @@ function renderRhythm(year, data, gameId) {
     button.addEventListener("click", () => { byId("hour-detail").textContent = label; });
     return button;
   }));
+  const grid = data.weekdayHours?.[year] ?? {};
+  const gridRows = gameId ? [grid[gameId] ?? []] : Object.values(grid);
+  const cells = Array.from({ length: 168 }, (_, i) => sum(gridRows.map((row) => row[i] ?? 0)));
+  const top = Math.max(...cells);
+  byId("weekday-panel").hidden = !top;
+  if (!top) return;
+  const chart = byId("weekday-heat");
+  const dayNames = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
+  byId("weekday-detail").textContent = "北京时间 · 选择色块查看累计时长。";
+  chart.replaceChildren(element("span"), ...hours.map((_, hour) =>
+    element("span", hour % 6 === 0 ? clock(hour).slice(0, 2) : "")));
+  for (const [day, name] of dayNames.entries()) {
+    chart.append(element("span", name));
+    for (let hour = 0; hour < 24; hour++) {
+      const seconds = cells[day * 24 + hour];
+      const level = seconds ? Math.ceil(4 * seconds / top) : 0;
+      const label = name + " " + clock(hour) + "–" + clock(hour + 1) + " · " + duration(seconds);
+      const cell = element("button", undefined, "level-" + level);
+      cell.type = "button";
+      cell.title = label;
+      cell.setAttribute("aria-label", label);
+      cell.addEventListener("click", () => { byId("weekday-detail").textContent = label; });
+      chart.append(cell);
+    }
+  }
 }
 
 function renderYear(year, data, days, selectedDays, selectedGame) {
@@ -118,17 +157,7 @@ function renderYear(year, data, days, selectedDays, selectedGame) {
     const button = element("button", undefined, "game-card");
     button.type = "button";
     button.setAttribute("aria-pressed", String(selectedGame === id));
-    const artwork = element("span", undefined, "game-art");
-    artwork.append(element("span", gameName));
-    if (/^\d+$/.test(id)) {
-      const img = element("img");
-      img.alt = "";
-      img.loading = "lazy";
-      img.addEventListener("error", () => img.remove(), { once: true });
-      img.src = "https://cdn.akamai.steamstatic.com/steam/apps/" + id + "/library_600x900.jpg";
-      artwork.append(img);
-    }
-    button.append(artwork, element("strong", gameName), element("span", duration(seconds), "muted"));
+    button.append(gameArtwork(id, gameName), element("strong", gameName), element("span", duration(seconds), "muted"));
     button.addEventListener("click", () => {
       const filter = byId("game-filter");
       filter.value = id;
@@ -287,13 +316,33 @@ function renderPeriod(data, days, anchor, period) {
   }));
   const longest = active.reduce((best, row) => !best || row[1].seconds > best[1].seconds ? row : best, null);
   const favorite = ranked[0];
+  const visits = new Map();
+  const weekdays = [];
+  const weekends = [];
+  for (const [date, day] of active) {
+    const weekday = utcDay(date).getUTCDay();
+    (weekday === 0 || weekday === 6 ? weekends : weekdays).push(day.seconds);
+    for (const game of day.games) visits.set(game.id, (visits.get(game.id) ?? 0) + 1);
+  }
+  const returned = [...visits].sort((a, b) => b[1] - a[1] || perGame.get(b[0]) - perGame.get(a[0]))[0];
+  const multiple = active.filter(([, day]) => day.games.length > 1).length;
+  const median = (values) => {
+    if (!values.length) return "—";
+    values.sort((a, b) => a - b);
+    return duration((values[Math.floor((values.length - 1) / 2)] + values[Math.floor(values.length / 2)]) / 2);
+  };
   const cards = [
     ["已记录时长", covered ? duration(total) : "—", active.length + " 个游玩日 · " + ranked.length + " 款游戏"],
     ["最常玩", favorite ? data.games[favorite[0]] ?? "App " + favorite[0] : "—",
-      favorite ? "占已记录时长 " + Math.round(100 * favorite[1] / total) + "%" : "暂无游戏时长"],
+      favorite ? duration(favorite[1]) + " · 占 " + Math.round(100 * favorite[1] / total) + "%" : "暂无游戏时长"],
     ["最活跃的一天", longest ? longest[0] : "—", longest ? duration(longest[1].seconds) : "暂无活动记录"],
-    ["多游戏日", active.filter(([, day]) => day.games.length > 1).length + " 天",
-      "同一天玩了两款或更多游戏"],
+    ["多游戏日", multiple + " 天", active.length
+      ? "占 " + active.length + " 个游玩日的 " + Math.round(100 * multiple / active.length) + "%"
+      : "暂无游玩日"],
+    ["最常回访", returned ? data.games[returned[0]] ?? "App " + returned[0] : "—",
+      returned ? returned[1] + " 个游玩日 · " + duration(perGame.get(returned[0])) : "暂无游戏记录"],
+    ["平日／周末", median(weekdays) + " ／ " + median(weekends),
+      "每个活跃日的中位时长 · 样本 " + weekdays.length + "／" + weekends.length + " 天"],
   ];
   byId("period-insights").replaceChildren(...cards.map(([label, value, note]) => {
     const card = element("div", undefined, "insight");
@@ -301,15 +350,15 @@ function renderPeriod(data, days, anchor, period) {
     return card;
   }));
   byId("journal-count").textContent = active.length + " 天";
-  byId("period-journal").replaceChildren(...active.reverse().map(([date, day], index) => {
-    const entry = element("details");
-    entry.open = index === 0;
-    const heading = element("summary");
+  byId("period-journal").replaceChildren(...active.reverse().map(([date, day]) => {
+    const entry = element("article", undefined, "journal-entry");
+    const heading = element("div", undefined, "journal-heading");
     heading.append(element("time", date), element("span", day.games.length + " 款游戏 · " + duration(day.seconds)));
     const list = element("ul");
     for (const game of [...day.games].sort((a, b) => b.seconds - a.seconds)) {
       const row = element("li");
-      row.append(element("span", data.games[game.id] ?? "App " + game.id),
+      const name = data.games[game.id] ?? "App " + game.id;
+      row.append(gameArtwork(game.id, name), element("strong", name),
         element("span", duration(game.seconds) + " · " + game.source, "muted"));
       list.append(row);
     }
