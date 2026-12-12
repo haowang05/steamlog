@@ -137,10 +137,16 @@ select { font: inherit; padding: 4px 8px; border: 1px solid var(--border); borde
 .insights { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .insight { display: grid; gap: 4px; align-content: start; padding: 10px; border: 1px solid var(--border); font-size: .82rem; }
 .insight strong { font-size: 1.12rem; overflow-wrap: anywhere; }
-.journal { max-height: 420px; overflow: auto; }
-.journal details { border-top: 1px solid var(--border); padding: 8px 0; }
-.journal summary { cursor: pointer; }
-.journal summary span { margin-left: 12px; }
-.journal ul { list-style: none; margin-block: 8px 0; padding-left: 20px; }
-.journal li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 3px 0; }
+.journal { max-height: 540px; overflow: auto; scrollbar-gutter: stable; }
+.journal-entry { border-top: 1px solid var(--border); padding: 12px 0; }
+.journal-heading { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+.journal-heading time { font-weight: 750; font-variant-numeric: tabular-nums; }
+.journal-heading span { font-size: .85rem; color: var(--muted); }
+.journal ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 135px)); gap: 12px; list-style: none; margin-block: 10px 0; padding: 0; }
+.journal li { display: grid; align-content: start; gap: 4px; font-size: .77rem; overflow-wrap: anywhere; }
+.journal .game-art { font-size: .9rem; }
+.weekday-panel { grid-column: 1/-1; min-width: 0; }
+.weekday-heat { display: grid; grid-template-columns: 2.6em repeat(24, minmax(13px, 1fr)); gap: 3px; overflow-x: auto; align-items: center; font-size: .75rem; padding: 4px; }
+.weekday-heat button { height: 17px; padding: 0; border: 0; border-radius: 2px; cursor: pointer; }
+#weekday-detail { font-size: .84rem; }
 @media (max-width: 620px) { .insights { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
