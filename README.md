@@ -1,6 +1,6 @@
 # Steam 游玩记录
 
-把旧 Steam 日志补进每日活动图，再用 GitHub Actions 持续记录 Steam 时长。看板由 GitHub Pages 托管，平时无需运行本地程序。
+本地导入 Steam 日志，生成每日活动和游玩打卡。GitHub Actions 把已提交的逐日汇总部署到 GitHub Pages。
 
 ## 在 Windows 预览
 
@@ -33,9 +33,8 @@ python steamlog.py build
 ## 部署到 GitHub Pages
 
 1. 运行 `python steamlog.py export-daily`，把旧会话转换为按天、按游戏汇总的时长。将代码、`data/daily-history.json` 和 `data/game-names.json` 提交到 GitHub 的 `main` 分支。`data/sessions.json` 已加入 Git 忽略规则。
-2. 在仓库 **Settings → Secrets and variables → Actions** 创建 `STEAM_API_KEY` 和 `STEAM_USER_ID`。前者可在 [Steam Web API Key](https://steamcommunity.com/dev/apikey) 页面申请，后者填写 17 位 SteamID64。确保 Steam 的游戏详情与游玩时长对接口可见。
-3. 在 **Settings → Pages** 将 Source 设置为 **GitHub Actions**。在 **Actions → Steam dashboard → Run workflow** 手动运行一次，保留采集选项。部署结果里会显示看板链接。
-4. 之后每天北京时间 00:17 定时采集。采集任务会把快照提交到默认分支，需要该分支允许 Actions 的令牌写入。只想重新发布已提交的数据时，手动运行时取消采集选项。
+2. 在 **Settings → Pages** 将 Source 设置为 **GitHub Actions**。推送汇总后触发发布，也可以通过 **Actions → Steam dashboard → Run workflow** 手动重新发布。
+3. 本地日志更新后，重新运行 `import-logs`、`import-names` 和 `export-daily`，再推送 `data/daily-history.json` 和 `data/game-names.json`。当前工作流只负责发布。
 
 默认 Pages 站点公开，`dashboard.json` 中的游戏名、时长及日期也可被访问。公开仓库中的逐日汇总和 API 快照同样公开。原始日志和含精确起止时间的 `data/sessions.json` 保存在本地。
 
