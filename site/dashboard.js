@@ -170,6 +170,7 @@ function renderYear(year, data, days, selectedDays, selectedGame) {
   const gameName = data.games[selectedGame] ?? "App " + selectedGame;
   byId("trend-title").textContent = selectedGame ? gameName + " · 月度趋势" : "月度游玩时长";
   byId("game-records").hidden = !selectedGame;
+  byId("game-detail").classList.toggle("split", Boolean(selectedGame));
   const records = Object.entries(selectedDays)
     .filter(([date, day]) => date.startsWith(year + "-") && day?.seconds > 0)
     .sort(([a], [b]) => b.localeCompare(a));
@@ -229,27 +230,6 @@ function renderHeatmap(year, data, days) {
   }
 }
 
-function renderWeeks(today, days) {
-  const monday = +today - ((today.getUTCDay() + 6) % 7) * dayMillis;
-  const weeks = Array.from({ length: 8 }, (_, index) => {
-    const start = monday - (7 - index) * 7 * dayMillis;
-    const records = Array.from({ length: 7 }, (_, day) => days[dayKey(new Date(start + day * dayMillis))]).filter(Boolean);
-    return { start, records: records.length, seconds: sum(records.map((day) => day.seconds)) };
-  });
-  const max = Math.max(1, ...weeks.map((week) => week.seconds));
-  for (const week of weeks) {
-    const row = element("div", undefined, "week");
-    const bar = element("div", undefined, "bar");
-    const fill = element("span");
-    fill.style.width = (100 * week.seconds / max) + "%";
-    bar.append(fill);
-    bar.setAttribute("aria-hidden", "true");
-    row.append(element("time", dayKey(new Date(week.start)).slice(5)), bar,
-      element("span", week.records ? duration(week.seconds) + " · " + week.records + " 天" : "缺记录"));
-    byId("weeks").append(row);
-  }
-}
-
 function renderPeriod(data, days, anchor, period) {
   const year = anchor.getUTCFullYear();
   const month = anchor.getUTCMonth();
@@ -260,6 +240,7 @@ function renderPeriod(data, days, anchor, period) {
   byId("period-range").textContent = dayKey(new Date(start)) + " 至 " + dayKey(new Date(end - dayMillis));
   const groups = [];
   const active = [];
+  const calendar = [];
   const perGame = new Map();
   let covered = 0;
   let group;
@@ -271,6 +252,7 @@ function renderPeriod(data, days, anchor, period) {
       groups.push(group);
     }
     const day = days[key];
+    calendar.push([key, key <= data.today ? day : null]);
     if (!day || key > data.today) continue;
     group.days++;
     covered++;
@@ -350,22 +332,43 @@ function renderPeriod(data, days, anchor, period) {
     return card;
   }));
   byId("journal-count").textContent = active.length + " 天";
-  byId("period-journal").replaceChildren(...active.reverse().map(([date, day]) => {
+  const journal = byId("period-journal");
+  journal.classList.toggle("weekly-journal", period === "week");
+  const entries = period === "week" ? calendar : [...active].reverse();
+  journal.replaceChildren(...entries.map(([date, day]) => {
     const entry = element("article", undefined, "journal-entry");
     const heading = element("div", undefined, "journal-heading");
-    heading.append(element("time", date), element("span", day.games.length + " 款游戏 · " + duration(day.seconds)));
+    const games = day?.games ?? [];
+    const dateLabel = period === "week"
+      ? date.slice(5) + " · " + ["日", "一", "二", "三", "四", "五", "六"][utcDay(date).getUTCDay()]
+      : date;
+    const dateNode = element("time", dateLabel);
+    dateNode.dateTime = date;
+    heading.append(dateNode, element("span", games.length
+      ? games.length + " 款 · " + duration(day.seconds)
+      : date > data.today ? "尚未到来" : day ? "0 分钟" : "缺记录"));
     const list = element("ul");
-    for (const game of [...day.games].sort((a, b) => b.seconds - a.seconds)) {
+    for (const game of [...games].sort((a, b) => b.seconds - a.seconds)) {
       const row = element("li");
       const name = data.games[game.id] ?? "App " + game.id;
-      row.append(gameArtwork(game.id, name), element("strong", name),
+      const button = element("button", undefined, "journal-game");
+      button.type = "button";
+      button.append(gameArtwork(game.id, name), element("strong", name),
         element("span", duration(game.seconds) + " · " + game.source, "muted"));
+      button.addEventListener("click", () => {
+        byId("year").value = date.slice(0, 4);
+        const filter = byId("game-filter");
+        filter.value = game.id;
+        filter.dispatchEvent(new Event("change"));
+        byId("trend-title").focus();
+      });
+      row.append(button);
       list.append(row);
     }
     entry.append(heading, list);
     return entry;
   }));
-  if (!active.length) byId("period-journal").append(element("p", "这个周期暂无游玩记录。", "muted"));
+  if (!entries.length) journal.append(element("p", "这个周期暂无游玩记录。", "muted"));
 }
 
 function render(data) {
@@ -424,7 +427,6 @@ function render(data) {
   selector.addEventListener("change", updateYear);
   filter.addEventListener("change", updateYear);
   updateYear();
-  renderWeeks(today, days);
 
   const hasLifetimeData = totals.some(([, minutes]) => minutes > 0);
   byId("lifetime-panel").hidden = !hasLifetimeData;
