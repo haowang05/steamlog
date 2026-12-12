@@ -1,5 +1,6 @@
 dist/
 /data/sessions.json
+/data/spire-runs.local.json
 __pycache__/
 .env
 *.log
