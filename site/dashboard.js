@@ -221,9 +221,120 @@ function renderWeeks(today, days) {
   }
 }
 
+function renderPeriod(data, days, anchor, period) {
+  const year = anchor.getUTCFullYear();
+  const month = anchor.getUTCMonth();
+  const monday = +anchor - ((anchor.getUTCDay() + 6) % 7) * dayMillis;
+  const start = period === "week" ? monday : Date.UTC(year, period === "month" ? month : 0, 1);
+  const end = period === "week" ? monday + 7 * dayMillis :
+    period === "month" ? Date.UTC(year, month + 1, 1) : Date.UTC(year + 1, 0, 1);
+  byId("period-range").textContent = dayKey(new Date(start)) + " 至 " + dayKey(new Date(end - dayMillis));
+  const groups = [];
+  const active = [];
+  const perGame = new Map();
+  let covered = 0;
+  let group;
+  for (let stamp = start; stamp < end; stamp += dayMillis) {
+    const date = new Date(stamp);
+    const key = dayKey(date);
+    if (period !== "year" || date.getUTCDate() === 1) {
+      group = { label: period === "year" ? key.slice(0, 7) : key, days: 0, seconds: 0, games: new Map() };
+      groups.push(group);
+    }
+    const day = days[key];
+    if (!day || key > data.today) continue;
+    group.days++;
+    covered++;
+    group.seconds += day.seconds;
+    if (day.seconds > 0) active.push([key, day]);
+    for (const game of day.games) {
+      perGame.set(game.id, (perGame.get(game.id) ?? 0) + game.seconds);
+      group.games.set(game.id, (group.games.get(game.id) ?? 0) + game.seconds);
+    }
+  }
+  const total = sum(groups.map(({ seconds }) => seconds));
+  const ranked = [...perGame].sort((a, b) => b[1] - a[1]);
+  const colors = new Map(ranked.slice(0, 4).map(([id], index) => [id, ["#355747", "#ae482d", "#5a7363", "#85643b"][index]]));
+  const peak = Math.max(1, ...groups.map(({ seconds }) => seconds));
+  const detail = byId("period-detail");
+  detail.textContent = "有记录 " + covered + " 天。选择柱形查看明细。";
+  const chart = byId("period-chart");
+  chart.style.setProperty("--columns", groups.length);
+  chart.replaceChildren(...groups.map((bucket, index) => {
+    const label = bucket.label + " · " + (bucket.days ? duration(bucket.seconds) : "缺记录");
+    const column = element("button", undefined, "period-column");
+    column.type = "button";
+    column.title = label;
+    column.setAttribute("aria-label", label);
+    const track = element("span", undefined, bucket.days ? "period-bar" : "period-bar unknown");
+    const stack = element("span", undefined, "period-stack");
+    stack.style.height = (100 * bucket.seconds / peak) + "%";
+    for (const [id, seconds] of bucket.games) {
+      const fill = element("i");
+      fill.style.flexGrow = seconds;
+      fill.style.background = colors.get(id) ?? "#98aa9b";
+      stack.append(fill);
+    }
+    const showLabel = period !== "month" || index % 5 === 0;
+    track.append(stack);
+    column.append(track, element("span", showLabel ? bucket.label.slice(-2) : ""));
+    column.addEventListener("click", () => {
+      const games = [...bucket.games].sort((a, b) => b[1] - a[1]).slice(0, 3);
+      detail.textContent = [label, ...games.map(([id, seconds]) =>
+        (data.games[id] ?? "App " + id) + " " + duration(seconds))].join(" · ");
+    });
+    return column;
+  }));
+  const longest = active.reduce((best, row) => !best || row[1].seconds > best[1].seconds ? row : best, null);
+  const favorite = ranked[0];
+  const cards = [
+    ["已记录时长", covered ? duration(total) : "—", active.length + " 个游玩日 · " + ranked.length + " 款游戏"],
+    ["最常玩", favorite ? data.games[favorite[0]] ?? "App " + favorite[0] : "—",
+      favorite ? "占已记录时长 " + Math.round(100 * favorite[1] / total) + "%" : "暂无游戏时长"],
+    ["最活跃的一天", longest ? longest[0] : "—", longest ? duration(longest[1].seconds) : "暂无活动记录"],
+    ["多游戏日", active.filter(([, day]) => day.games.length > 1).length + " 天",
+      "同一天玩了两款或更多游戏"],
+  ];
+  byId("period-insights").replaceChildren(...cards.map(([label, value, note]) => {
+    const card = element("div", undefined, "insight");
+    card.append(element("span", label, "muted"), element("strong", value), element("span", note, "muted"));
+    return card;
+  }));
+  byId("journal-count").textContent = active.length + " 天";
+  byId("period-journal").replaceChildren(...active.reverse().map(([date, day], index) => {
+    const entry = element("details");
+    entry.open = index === 0;
+    const heading = element("summary");
+    heading.append(element("time", date), element("span", day.games.length + " 款游戏 · " + duration(day.seconds)));
+    const list = element("ul");
+    for (const game of [...day.games].sort((a, b) => b.seconds - a.seconds)) {
+      const row = element("li");
+      row.append(element("span", data.games[game.id] ?? "App " + game.id),
+        element("span", duration(game.seconds) + " · " + game.source, "muted"));
+      list.append(row);
+    }
+    entry.append(heading, list);
+    return entry;
+  }));
+  if (!active.length) byId("period-journal").append(element("p", "这个周期暂无游玩记录。", "muted"));
+}
+
 function render(data) {
   const today = utcDay(data.today);
   const days = Object.fromEntries(Object.entries(data.days).map(([key, entry]) => [key, summarize(entry)]));
+  const picker = byId("period-date");
+  picker.max = data.today;
+  picker.value = Object.keys(days).filter((key) => days[key] && key <= data.today).sort().at(-1) ?? data.today;
+  let period = "week";
+  const controls = [...document.querySelectorAll("[data-period]")];
+  const showPeriod = () => renderPeriod(data, days, utcDay(picker.value || data.today), period);
+  for (const button of controls) button.addEventListener("click", () => {
+    period = button.dataset.period;
+    for (const control of controls) control.setAttribute("aria-pressed", String(control === button));
+    showPeriod();
+  });
+  picker.addEventListener("change", showPeriod);
+  showPeriod();
   const totals = Object.entries(data.totals);
   const active = Object.values(days).filter((day) => day?.seconds > 0);
   const recent = Array.from({ length: 7 }, (_, index) => days[dayKey(new Date(+today - index * dayMillis))]).filter(Boolean);
