@@ -1,0 +1,8 @@
+dist/
+/data/sessions.json
+__pycache__/
+.env
+*.log
+gameprocess_log*.txt
+connection_log*.txt
+content_log*.txt
