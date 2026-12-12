@@ -201,6 +201,7 @@ def export_daily(args):
 
 def hourly_activity(sessions):
     years = defaultdict(dict)
+    weekdays = defaultdict(dict)
     for appid, start, end in merge_intervals(sessions):
         while start < end:
             hour = datetime.fromtimestamp(start, CHINA)
@@ -208,8 +209,10 @@ def hourly_activity(sessions):
             cutoff = min(boundary, end)
             bins = years[str(hour.year)].setdefault(appid, [0] * 24)
             bins[hour.hour] += cutoff - start
+            grid = weekdays[str(hour.year)].setdefault(appid, [0] * 168)
+            grid[hour.weekday() * 24 + hour.hour] += cutoff - start
             start = cutoff
-    return years
+    return years, weekdays
 
 
 def build(args):
@@ -256,7 +259,7 @@ def build(args):
         "today": datetime.now(CHINA).date().isoformat(),
     }
     if sessions:
-        result["hours"] = hourly_activity(sessions)
+        result["hours"], result["weekdayHours"] = hourly_activity(sessions)
     shutil.copytree(ROOT / "site", args.output, dirs_exist_ok=True)
     write_json(args.output / "dashboard.json", result)
     print(f"已生成 {args.output}，包含 {len(days)} 天的记录。")
