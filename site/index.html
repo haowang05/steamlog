@@ -22,6 +22,25 @@
       <section><h2>有游玩记录的天数</h2><strong id="active">—</strong></section>
       <section><h2>最近 7 天已记录时长</h2><strong id="recent">—</strong></section>
     </div>
+    <section class="panel overview">
+      <div class="panel-top">
+        <h2>游玩概况</h2>
+        <div class="segments" aria-label="统计周期" role="group">
+          <button type="button" data-period="week" aria-pressed="true">周</button>
+          <button type="button" data-period="month" aria-pressed="false">月</button>
+          <button type="button" data-period="year" aria-pressed="false">年</button>
+        </div>
+      </div>
+      <div class="panel-top period-controls">
+        <strong id="period-range" aria-live="polite"></strong>
+        <label>查看日期 <input id="period-date" type="date"></label>
+      </div>
+      <div id="period-chart" class="period-chart" aria-label="所选周期的游玩时长"></div>
+      <p id="period-detail" class="muted" aria-live="polite"></p>
+      <div class="insights" id="period-insights"></div>
+      <h3>游玩打卡 <span id="journal-count" class="muted"></span></h3>
+      <div id="period-journal" class="journal"></div>
+    </section>
     <section class="panel rhythm" id="play-rhythm" hidden>
       <div>
         <h2>游玩时段</h2>
