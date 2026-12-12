@@ -106,8 +106,44 @@ function renderRhythm(year, data, gameId) {
   }
 }
 
+function renderSpire(year, data, gameId) {
+  const modes = data.spire?.[year];
+  const visible = gameId === "2868840" && Boolean(modes);
+  byId("spire-panel").hidden = !visible;
+  if (!visible) return;
+  const characters = {IRONCLAD: "铁甲战士", SILENT: "静默猎手", NECROBINDER: "亡灵契约师",
+    DEFECT: "故障机器人", REGENT: "储君", UNKNOWN: "未知角色"};
+  const name = (key) => characters[key] ?? key;
+  const modeName = {solo: "单人", coop: "联机"};
+  byId("spire-summary").replaceChildren(...["solo", "coop"].flatMap((id) => {
+    const mode = modes[id];
+    if (!mode) return [];
+    const finished = mode.won + mode.lost;
+    const rate = finished ? Math.round(100 * mode.won / finished) + "%" : "—";
+    const card = element("div", undefined, "spire-card");
+    const heading = element("div", undefined, "spire-heading");
+    heading.append(element("strong", modeName[id]), element("b", rate));
+    card.append(heading, element("p", mode.won + " 胜 · " + mode.lost + " 负 · " + mode.abandoned + " 退出", "muted"));
+    const detail = element("details");
+    detail.append(element("summary", "角色与进阶分布"));
+    const breakdown = (values, label) => Object.entries(values).map(([key, count]) =>
+      label(key) + " ×" + count).join(" · ");
+    detail.append(element("p", breakdown(mode.characters, name)),
+      element("p", breakdown(mode.ascensions, (level) => "A" + level)));
+    card.append(detail);
+    return [card];
+  }), element("p", "通关率按已结束对局计算，退出单列。", "muted"));
+  const runs = (data.spireRuns ?? []).filter((run) => (run.at ?? run.date).startsWith(year + "-"));
+  byId("spire-local").hidden = !runs.length;
+  const outcome = {won: "通关", lost: "失败", abandoned: "退出"};
+  byId("spire-runs").replaceChildren(...runs.map((run) => element("li",
+    (run.at ? run.at.slice(0, 16).replace("T", " ") : run.date) + " · " + modeName[run.mode] + " · " +
+    name(run.character) + " · A" + run.ascension + " · " + outcome[run.outcome])));
+}
+
 function renderYear(year, data, days, selectedDays, selectedGame) {
   renderRhythm(year, data, selectedGame);
+  renderSpire(year, data, selectedGame);
   const months = Array.from({ length: 12 }, () => ({ seconds: 0, days: 0 }));
   const games = new Map();
   for (const [date, day] of Object.entries(selectedDays)) {
@@ -265,7 +301,7 @@ function renderPeriod(data, days, anchor, period) {
   }
   const total = sum(groups.map(({ seconds }) => seconds));
   const ranked = [...perGame].sort((a, b) => b[1] - a[1]);
-  const colors = new Map(ranked.slice(0, 4).map(([id], index) => [id, ["#355747", "#ae482d", "#5a7363", "#85643b"][index]]));
+  const colors = new Map(ranked.slice(0, 4).map(([id], index) => [id, ["#ff762e", "#ececec", "#a9a9a9", "#ad562d"][index]]));
   const peak = Math.max(1, ...groups.map(({ seconds }) => seconds));
   const detail = byId("period-detail");
   detail.textContent = "有记录 " + covered + " 天。选择柱形查看明细。";
@@ -283,7 +319,7 @@ function renderPeriod(data, days, anchor, period) {
     for (const [id, seconds] of bucket.games) {
       const fill = element("i");
       fill.style.flexGrow = seconds;
-      fill.style.background = colors.get(id) ?? "#98aa9b";
+      fill.style.background = colors.get(id) ?? "#686868";
       stack.append(fill);
     }
     const showLabel = period !== "month" || index % 5 === 0;
