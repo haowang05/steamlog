@@ -121,3 +121,26 @@ select { font: inherit; padding: 4px 8px; border: 1px solid var(--border); borde
 .month-track span { background:#405c4d; }
 .cell[aria-pressed="true"] { outline:2px solid #9f3a22; outline-offset:2px; }
 @media (max-width:680px) { .rhythm:not([hidden]) { grid-template-columns:1fr; gap:16px; } }
+.segments { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid var(--border); border-radius: 6px; }
+.segments button, .period-controls input { border: 1px solid transparent; border-radius: 3px; font: inherit; color: var(--text); }
+.segments button { min-width: 42px; padding: 4px 14px; background: transparent; cursor: pointer; }
+.segments button[aria-pressed="true"] { background: #263a30; color: #e8f4eb; }
+.period-controls { margin-top: 16px; }
+.period-controls input { background: var(--bg); border-color: var(--border); padding: 3px 6px; }
+.period-chart { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); gap: 3px; margin-top: 16px; }
+.period-column { display: grid; grid-template-rows: 104px 18px; gap: 4px; padding: 0; border: 0; color: var(--text); background: none; cursor: pointer; font: inherit; font-size: .72rem; }
+.period-bar { display: flex; align-items: end; background: repeating-linear-gradient(to top, transparent 0 24px, #7894884d 24px 25px); border-bottom: 1px solid var(--border); }
+.period-bar.unknown { background: repeating-linear-gradient(135deg, transparent 0 4px, #78948830 4px 6px); }
+.period-stack { display: flex; flex-direction: column-reverse; width: 76%; max-width: 40px; margin-inline: auto; }
+.period-stack i { flex-basis: 0; }
+#period-detail { min-height: 1.5em; }
+.insights { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.insight { display: grid; gap: 4px; align-content: start; padding: 10px; border: 1px solid var(--border); font-size: .82rem; }
+.insight strong { font-size: 1.12rem; overflow-wrap: anywhere; }
+.journal { max-height: 420px; overflow: auto; }
+.journal details { border-top: 1px solid var(--border); padding: 8px 0; }
+.journal summary { cursor: pointer; }
+.journal summary span { margin-left: 12px; }
+.journal ul { list-style: none; margin-block: 8px 0; padding-left: 20px; }
+.journal li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 3px 0; }
+@media (max-width: 620px) { .insights { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
